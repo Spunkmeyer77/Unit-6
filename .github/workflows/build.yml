@@ -1,0 +1,90 @@
+name: Build UNIT 6
+# Runs only when it is started by hand. A push never starts a build.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag, for example v0.1.0 (must match CMakeLists.txt)"
+        required: true
+      release:
+        description: "Create a public GitHub release with the files"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-14, name: macOS }
+          - { os: windows-2022, name: Windows }
+          - { os: ubuntu-22.04, name: Linux }
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { shell: bash } }
+    env: { TAG: "${{ inputs.tag }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        run: |
+          V=$(sed -n 's/^project(UNIT6 VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          [ "v$V" = "$TAG" ] || { echo "Tag $TAG does not match version $V"; exit 1; }
+          echo "V=$V" >> "$GITHUB_ENV"; mkdir -p dist
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxext-dev libfreetype-dev libfontconfig1-dev libgl1-mesa-dev xvfb
+      - name: Configure
+        run: |
+          case "$RUNNER_OS" in
+            macOS) cmake -S . -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DUNIT6_TESTS=ON ;;
+            Windows) cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DUNIT6_TESTS=ON ;;
+            *) cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DUNIT6_TESTS=ON ;;
+          esac
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+      - name: Test
+        run: |
+          T=$(find build/UNIT6Tests_artefacts -type f \( -name UNIT6Tests -o -name UNIT6Tests.exe \) | head -1)
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a "$T"; else "$T"; fi
+      - name: Package macOS
+        if: runner.os == 'macOS'
+        run: |
+          A=build/UNIT6_artefacts/Release; R="$RUNNER_TEMP/root"
+          mkdir -p "$R/Library/Audio/Plug-Ins/VST3" "$R/Library/Audio/Plug-Ins/Components" "$R/Applications"
+          cp -R "$A/VST3/UNIT 6.vst3" "$R/Library/Audio/Plug-Ins/VST3/"; cp -R "$A/AU/UNIT 6.component" "$R/Library/Audio/Plug-Ins/Components/"; cp -R "$A/Standalone/UNIT 6.app" "$R/Applications/"
+          find "$R" -maxdepth 5 \( -name "*.vst3" -o -name "*.component" -o -name "*.app" \) -print0 | while IFS= read -r -d '' b; do
+            codesign --force --deep -s - "$b"
+            bin="$b/Contents/MacOS/UNIT 6"; lipo -archs "$bin"
+            for arch in arm64 x86_64; do
+              min=$(vtool -arch $arch -show-build "$bin" | awk '/minos|version/ && $2 ~ /^[0-9.]+$/ {print $2; exit}'); echo "$b $arch needs macOS $min"
+              [ -n "$min" ] && [ "${min%%.*}" -le 12 ] || { echo "Needs a newer macOS than 12"; exit 1; }
+            done
+          done
+          mkdir -p ~/Library/Audio/Plug-Ins/Components; cp -R "$R/Library/Audio/Plug-Ins/Components/UNIT 6.component" ~/Library/Audio/Plug-Ins/Components/; killall -9 AudioComponentRegistrar || true; sleep 3; auval -v aumu Unt6 TrLb
+          pkgbuild --analyze --root "$R" "$RUNNER_TEMP/c.plist"
+          for i in 0 1 2; do /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$RUNNER_TEMP/c.plist"; done
+          pkgbuild --root "$R" --component-plist "$RUNNER_TEMP/c.plist" --identifier com.transistorlabs.unit6.pkg --version "$V" --install-location / "dist/UNIT-6-$V-macOS.pkg"
+          ditto -c -k --keepParent "$R/Library/Audio/Plug-Ins/VST3/UNIT 6.vst3" "dist/UNIT-6-$V-macOS-VST3.zip"
+          ditto -c -k --keepParent "$R/Library/Audio/Plug-Ins/Components/UNIT 6.component" "dist/UNIT-6-$V-macOS-AU.zip"
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        run: |
+          MSYS_NO_PATHCONV=1 "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DVersion=$V" Installer/windows.iss
+          (cd build/UNIT6_artefacts/Release/VST3 && 7z a -tzip "$GITHUB_WORKSPACE/dist/UNIT-6-$V-Windows-VST3.zip" "UNIT 6.vst3")
+      - name: Package Linux
+        if: runner.os == 'Linux'
+        run: |
+          mkdir "UNIT 6"; cp -R "build/UNIT6_artefacts/Release/VST3/UNIT 6.vst3" "build/UNIT6_artefacts/Release/Standalone/UNIT 6" "UNIT 6/"
+          printf 'Copy "UNIT 6.vst3" to ~/.vst3\n' > "UNIT 6/README.txt"; tar czf "dist/UNIT-6-$V-Linux-x86_64.tar.gz" "UNIT 6"
+      - uses: actions/upload-artifact@v4
+        with: { name: "UNIT-6-${{ matrix.name }}", path: dist/*, if-no-files-found: error }
+  release:
+    if: inputs.release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - run: gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "UNIT 6 $TAG" --notes "UNIT 6 $TAG"
+        env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.tag }}" }

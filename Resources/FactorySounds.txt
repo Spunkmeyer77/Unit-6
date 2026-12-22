@@ -1,0 +1,65 @@
+# UNIT 6 factory sounds. Controls that are not listed keep their default. VOLUME and TUNE are never part of a sound.
+[Deep Current]
+cutoff=5.6 resonance=3.2 egInt=1.2 attack=5.6 decay=8 sustain=7 release=7.4 sub=1 effect=3 effectSpeed=6 mgLevel=0.25 mgFreq=5.3 attenuator=-1
+[Silver Strings]
+cutoff=7.2 resonance=1 egInt=0.4 attack=6.2 decay=8 sustain=9 release=7.2 effect=3 effectSpeed=7.5 kbdTrack=6
+[Harbour Brass]
+cutoff=4.6 resonance=1.8 egInt=2 attack=4.6 decay=7.6 sustain=6.5 release=5.4 effect=1 effectSpeed=3 kbdTrack=6 attenuator=1
+[Sub Marine]
+cutoff=3.6 resonance=3.4 egInt=1.4 attack=0 decay=6.6 sustain=4 release=4.4 sub=1 keyMode=1 octave=0 attenuator=1
+[Acid Tide]
+cutoff=3.9 resonance=8.2 egInt=2.3 attack=0 decay=6.2 sustain=0.6 release=4.6 keyMode=1 octave=0 kbdTrack=4
+[Pressure Bass]
+wave=1 pw=2 cutoff=3.7 resonance=5.4 egInt=2 attack=0 decay=6.4 sustain=2.4 release=4.4 sub=1 octave=0 kbdTrack=4 attenuator=2
+[Glass Reef]
+wave=1 pw=6 octave=2 cutoff=5.4 resonance=4.6 egInt=1.7 attack=0 decay=7.2 sustain=1 release=7.2 effect=1 effectSpeed=4 kbdTrack=7 attenuator=4
+[Arp Lagoon]
+wave=2 pw=7 pwmSpeed=1.2 cutoff=5.3 resonance=4.6 egInt=1.5 attack=0 decay=6.7 sustain=1.5 release=6.4 effect=1 effectSpeed=3 arp=1 arpRange=1 arpSpeed=6.5 attenuator=3
+[Sonar Ping]
+wave=1 pw=10 octave=2 cutoff=5 resonance=9.6 egInt=0 kbdTrack=10 attack=0 decay=7.2 sustain=0 release=7.6 effect=3 effectSpeed=4 attenuator=-2
+[Cold Water Pad]
+wave=2 pw=6 pwmSpeed=0.9 cutoff=5.2 resonance=2.6 egInt=0.8 attack=6.6 decay=8.4 sustain=7 release=8 effect=2 effectSpeed=2.5 sub=1 attenuator=-2
+[Bubble Clav]
+wave=1 pw=8 cutoff=4.6 resonance=4.4 egInt=2.4 attack=0 decay=6 sustain=0.8 release=4.2 effect=2 effectSpeed=3.5 kbdTrack=6 attenuator=5
+[Night Ferry Organ]
+wave=1 pw=0 sub=1 octave=2 cutoff=6.4 resonance=0.6 egInt=0.3 attack=1.5 decay=5 sustain=9 release=3.8 effect=3 effectSpeed=8 kbdTrack=7 attenuator=-3
+[Abyssal Drone]
+octave=0 cutoff=3.8 resonance=5.6 egInt=0 attack=8.2 decay=9 sustain=9 release=8.8 sub=2 effect=3 effectSpeed=4 mgDest=1 mgFreq=2.2 mgLevel=1.6 attenuator=-2
+[Electric Eel]
+cutoff=5 resonance=7.6 egInt=-1.4 attack=0 decay=6.8 sustain=5 release=5 keyMode=1 mgDest=0 mgLevel=0.3 mgDelay=3 mgFreq=5.6
+[Lighthouse Lead]
+wave=2 pw=5 pwmSpeed=2 cutoff=6.4 resonance=3.4 egInt=1 attack=2 decay=7 sustain=7.5 release=5.4 keyMode=1 mgLevel=0.35 mgDelay=3.4 mgFreq=5.5 effect=1 effectSpeed=4 attenuator=2
+[Minor Seventh Stab]
+cutoff=4.8 resonance=4.6 egInt=2.2 attack=0 decay=6.6 sustain=1.4 release=6 sub=1 effect=3 effectSpeed=5 keyMode=2 chord=0,3,7,10,-,-
+[Minor Ninth Pads]
+cutoff=5.2 resonance=2.8 egInt=0.9 attack=5.8 decay=8 sustain=7 release=7.8 effect=3 effectSpeed=6.5 keyMode=2 chord=0,3,7,10,14,- attenuator=-2
+[Fifth Machine]
+cutoff=4.4 resonance=5.2 egInt=2 attack=0 decay=6.4 sustain=2 release=5 sub=1 keyMode=2 chord=0,7,12,-,-,- octave=0 attenuator=4
+[Tape Choir]
+wave=2 pw=4 pwmSpeed=1.4 cutoff=5.7 resonance=4 egInt=0.4 attack=6 decay=8 sustain=8 release=7 effect=3 effectSpeed=9 mgLevel=0.3 mgDelay=3 mgFreq=5.4
+[Soft Electric Piano]
+wave=1 pw=4 cutoff=4.6 resonance=1.6 egInt=1.7 attack=0 decay=7.8 sustain=1.6 release=5.8 effect=1 effectSpeed=3.5 kbdTrack=7 attenuator=3
+[Tremolo Keys]
+wave=1 pw=5 cutoff=5.4 resonance=2 egInt=1.2 attack=0 decay=8 sustain=3 release=6 mgDest=2 mgFreq=5.4 mgLevel=7 effect=1 effectSpeed=2.5 kbdTrack=6 attenuator=3
+[Plankton Pluck]
+octave=2 cutoff=4.4 resonance=6 egInt=2.2 attack=0 decay=5.8 sustain=0 release=5.8 effect=3 effectSpeed=5.5 kbdTrack=8
+[Rotor Sequence]
+cutoff=4.3 resonance=6.4 egInt=1.9 attack=0 decay=5.9 sustain=1 release=5.4 sub=1 arp=1 arpRange=2 arpMode=2 arpSpeed=6.8 effect=2 effectSpeed=3 attenuator=2
+[Hydro Wobble]
+cutoff=4.2 resonance=6 egInt=0 attack=0 decay=5 sustain=9 release=4.4 sub=1 octave=0 mgDest=1 mgFreq=5.4 mgLevel=3 keyMode=1 attenuator=-2
+[Foghorn]
+octave=0 cutoff=3.7 resonance=2.2 egInt=1.6 attack=6.2 decay=8 sustain=8 release=6.4 sub=2 keyMode=1 effect=1 effectSpeed=1.5
+[Phase Two Strings]
+cutoff=7 resonance=1.4 egInt=0.2 attack=5.6 decay=8 sustain=9 release=7 effect=2 effectSpeed=1.5 kbdTrack=6
+[Whale Song]
+wave=1 pw=10 cutoff=4.4 resonance=10 egInt=0.4 kbdTrack=10 attack=6 decay=8 sustain=8 release=8 mgDest=1 mgFreq=4.2 mgLevel=0.6 mgDelay=3 effect=3 effectSpeed=6 attenuator=-5
+[Gate Comp]
+vcaMode=1 cutoff=4.6 resonance=3.4 egInt=2 attack=0 decay=6.2 sustain=2.5 release=4 effect=1 effectSpeed=4 attenuator=1
+[Slow Tide Sweep]
+cutoff=3.4 resonance=6.6 egInt=2.4 attack=8 decay=8.8 sustain=4 release=8.4 sub=1 effect=2 effectSpeed=1.8
+[Wire Bells]
+wave=1 pw=9 octave=2 cutoff=6.2 resonance=7.6 egInt=1 attack=0 decay=7.6 sustain=0 release=7.8 effect=1 effectSpeed=6 kbdTrack=10
+[Six Voice Unison]
+cutoff=6 resonance=3 egInt=1.4 attack=0 decay=7.4 sustain=7 release=5.6 sub=1 keyMode=1 effect=3 effectSpeed=6 attenuator=-3
+[Init]
+cutoff=10 resonance=0 egInt=0 kbdTrack=0 attack=0 decay=10 sustain=10 release=0
