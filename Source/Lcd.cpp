@@ -30,8 +30,8 @@ void Lcd::go(Page p) {
     if (typing) { entry.setText(p == Page::NameNew ? ps.freeName(ps.name()) : ps.name(), false); entry.grabKeyboardFocus(); entry.selectAll(); }
     build(); repaint();
 }
-void Lcd::refreshRows() { rows.clear(); auto& ps = proc.presets; for (int i=0;i<(int)ps.sounds().size();i++) { const auto& s = ps.sounds()[(size_t)i]; if (tab == Tab::Favourites ? ps.favourite(i) : tab == Tab::User ? s.user : !s.user && s.set == (tab == Tab::Set1 ? 1 : 2)) rows.push_back(i); } top = jlimit(0, jmax(0, (int)rows.size()-ROWS), top); }
-void Lcd::tabForCurrent() { auto& ps = proc.presets; const int i = ps.index(); tab = i < 0 ? Tab::Set1 : ps.isUser() ? Tab::User : ps.sounds()[(size_t)i].set == 2 ? Tab::Set2 : Tab::Set1; }
+void Lcd::refreshRows() { rows.clear(); auto& ps = proc.presets; for (int i=0;i<(int)ps.sounds().size();i++) { const auto& s = ps.sounds()[(size_t)i]; if (tab == Tab::Favourites ? ps.favourite(i) : tab == Tab::User ? s.user : !s.user && s.set == (int)tab+1) rows.push_back(i); } top = jlimit(0, jmax(0, (int)rows.size()-ROWS), top); }
+void Lcd::tabForCurrent() { auto& ps = proc.presets; const int i = ps.index(); tab = i < 0 ? Tab::Set1 : ps.isUser() ? Tab::User : (Tab)(ps.sounds()[(size_t)i].set-1); }
 void Lcd::confirmName() {
     auto r = page == Page::NameNew ? proc.presets.saveAs(entry.getText()) : proc.presets.rename(entry.getText());
     if (r.failed()) { message(r.getErrorMessage()); return; } const bool isNew = page == Page::NameNew; go(Page::Main); message(isNew ? "SAVED" : "RENAMED");
@@ -47,9 +47,9 @@ void Lcd::build() {
         zones.push_back({ { w-48, 46, 48, 78 }, ">", [this] { proc.presets.step(1); } });
         zones.push_back({ { 48, 46, w-96, 78 }, "", [this] { tabForCurrent(); go(Page::Browse); } });
     } else if (page == Page::Browse) {
-        const char* n[] = { "SET 1", "SET 2", "USER", "FAVOURITES" }; const float x[] = { 10, 82, 154, 218 }, ww[] = { 70, 70, 62, 132 };
-        for (int i=0;i<4;i++) zones.push_back({ { x[i], 2, ww[i], 34 }, n[i], [this, i] { tab = (Tab)i; top = 0; refreshRows(); build(); repaint(); } });
-        zones.push_back({ { w-84, 2, 78, 34 }, "CLOSE", [this] { go(Page::Main); } });
+        const char* n[] = { "SET 1", "SET 2", "SET 3", "USER", "FAVOURITES" }; const float x[] = { 8, 72, 136, 200, 256 }, ww[] = { 64, 64, 64, 56, 116 };
+        for (int i=0;i<5;i++) zones.push_back({ { x[i], 2, ww[i], 34 }, n[i], [this, i] { tab = (Tab)i; top = 0; refreshRows(); build(); repaint(); } });
+        zones.push_back({ { w-80, 2, 70, 34 }, "CLOSE", [this] { go(Page::Main); } });
     } else if (page == Page::SaveMenu) foot({ { "REPLACE", [this] { auto r = proc.presets.overwrite(); go(Page::Main); message(r.wasOk() ? "SAVED" : r.getErrorMessage()); } }, { "SAVE AS NEW", [this] { go(Page::NameNew); } }, { "CANCEL", [this] { go(Page::Main); } } });
     else if (page == Page::Remove) foot({ { "DELETE", [this] { const bool ok = proc.presets.remove(target); go(Page::Browse); message(ok ? "MOVED TO TRASH" : "CANNOT DELETE"); } }, { "CANCEL", [this] { go(Page::Browse); } } });
     else { foot({ { "OK", [this] { confirmName(); } }, { "CANCEL", [this] { go(Page::Main); } } }); pick = [this] { confirmName(); }; }
@@ -70,7 +70,7 @@ void Lcd::paint(Graphics& g) {
     if (noteUntil) { text(g, note, { 14, 50, w-28, 70 }, 40, C); if (page == Page::Main) { rule(44); rule(h-44); } if (page == Page::Browse) return; }
     if (page == Page::Browse) {
         rule(37);
-        for (int i=0;i<5;i++) { const auto& z = zones[(size_t)i]; const bool sel = i < 4 && i == (int)tab;
+        for (int i=0;i<6;i++) { const auto& z = zones[(size_t)i]; const bool sel = i < 5 && i == (int)tab;
             if (sel) { g.setColour(INK); g.fillRect(z.r.reduced(1, 4)); g.setFont(font(27)); g.setColour(Colour(0xffcdd27a)); g.drawText(z.text, z.r, C, false); } else button(z, i, 27); }
         if (rows.empty()) text(g, tab == Tab::User ? "NO USER SOUNDS YET" : "NO FAVOURITES YET", { 14, 74, w-28, 50 }, 32, C);
         for (int i=0;i<ROWS && top+i<(int)rows.size();i++) { const int s = rows[(size_t)(top+i)]; auto r = rowArea(i); const bool now = s == ps.index();

@@ -22,7 +22,7 @@ int main(int argc, char** argv) {
           const float peak = a.getMagnitude(0, a.getNumSamples()), rms = a.getRMSLevel(0, 0, 120000); std::cout << String(n).paddedLeft(' ', 3) << " " << s.name.paddedRight(' ', 24) << " peak " << String(Decibels::gainToDecibels(peak), 1) << "  rms " << String(Decibels::gainToDecibels(rms), 1) << std::endl;
           if (peak < .003f || peak > 1.4f) check(false, s.name + " level");
           if (argc > 2) { WavAudioFormat w; auto f = dir.getChildFile(String(n).paddedLeft('0', 2) + ".wav"); f.deleteFile(); std::unique_ptr<AudioFormatWriter> wr(w.createWriterFor(new FileOutputStream(f), 48000, 1, 24, {}, 0)); wr->writeFromAudioSampleBuffer(a, 0, a.getNumSamples()); } }
-      check(n == 65, "64 factory sounds and Init"); }
+      check(n == 96, "96 factory sounds"); }
     { Unit6Processor p; p.prepareToPlay(48000, 256); auto a = play(p, {}, .5, 2.5); check(a.getMagnitude(0, a.getNumSamples()) < 1e-6f, "silent without notes");
       play(p, { 60 }, .2, 8); auto b = play(p, { 60 }, .5, .1); check(b.getMagnitude(0, 24000) > .02f, "wakes up after a long silence"); }
     { auto render = [](int block) { Unit6Processor p; p.prepareToPlay(48000, block); p.presets.load(0); return play(p, { 45, 52, 60 }, 1, .5, block); }; auto a = render(64), b = render(512); float d = 0; for (int i=0;i<a.getNumSamples();i++) d = jmax(d, std::abs(a.getSample(0, i)-b.getSample(0, i))); check(d < .02f, "same sound with 64 and 512 sample buffers, difference " + String(d, 5)); }
