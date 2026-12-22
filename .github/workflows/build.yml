@@ -61,7 +61,7 @@ jobs:
           done
           mkdir -p ~/Library/Audio/Plug-Ins/Components; cp -R "$R/Library/Audio/Plug-Ins/Components/UNIT 6.component" ~/Library/Audio/Plug-Ins/Components/; killall -9 AudioComponentRegistrar || true; sleep 3; auval -v aumu Unt6 TrLb
           pkgbuild --analyze --root "$R" "$RUNNER_TEMP/c.plist"
-          for i in 0 1 2; do /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$RUNNER_TEMP/c.plist"; done
+          python3 -c 'import plistlib,sys; f=sys.argv[1]; p=plistlib.load(open(f,"rb")); [b.update(BundleIsRelocatable=False) for b in p]; plistlib.dump(p,open(f,"wb")); print(p); assert len(p)==3' "$RUNNER_TEMP/c.plist"
           pkgbuild --root "$R" --component-plist "$RUNNER_TEMP/c.plist" --identifier com.transistorlabs.unit6.pkg --version "$V" --install-location / "dist/UNIT-6-$V-macOS.pkg"
           ditto -c -k --keepParent "$R/Library/Audio/Plug-Ins/VST3/UNIT 6.vst3" "dist/UNIT-6-$V-macOS-VST3.zip"
           ditto -c -k --keepParent "$R/Library/Audio/Plug-Ins/Components/UNIT 6.component" "dist/UNIT-6-$V-macOS-AU.zip"
