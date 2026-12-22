@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-14, name: macOS }
+          - { os: macos-15, name: macOS }
           - { os: windows-2022, name: Windows }
           - { os: ubuntu-22.04, name: Linux }
     runs-on: ${{ matrix.os }}
@@ -75,6 +75,7 @@ jobs:
         run: |
           mkdir "UNIT 6"; cp -R "build/UNIT6_artefacts/Release/VST3/UNIT 6.vst3" "build/UNIT6_artefacts/Release/Standalone/UNIT 6" "UNIT 6/"
           printf 'Copy "UNIT 6.vst3" to ~/.vst3\n' > "UNIT 6/README.txt"; tar czf "dist/UNIT-6-$V-Linux-x86_64.tar.gz" "UNIT 6"
+          cp Docs/UNIT-6-Update-History.pdf dist/
       - uses: actions/upload-artifact@v4
         with: { name: "UNIT-6-${{ matrix.name }}", path: dist/*, if-no-files-found: error, retention-days: 1 }
   draft:
