@@ -6,12 +6,10 @@ on:
       tag:
         description: "Version tag, for example v0.1.0 (must match CMakeLists.txt)"
         required: true
-      release:
-        description: "Create a public GitHub release with the files"
-        type: boolean
-        default: false
+# The installers go to a DRAFT release, which only the owner of the repository can see and download.
 permissions:
   contents: write
+  actions: write
 jobs:
   build:
     strategy:
@@ -78,13 +76,20 @@ jobs:
           mkdir "UNIT 6"; cp -R "build/UNIT6_artefacts/Release/VST3/UNIT 6.vst3" "build/UNIT6_artefacts/Release/Standalone/UNIT 6" "UNIT 6/"
           printf 'Copy "UNIT 6.vst3" to ~/.vst3\n' > "UNIT 6/README.txt"; tar czf "dist/UNIT-6-$V-Linux-x86_64.tar.gz" "UNIT 6"
       - uses: actions/upload-artifact@v4
-        with: { name: "UNIT-6-${{ matrix.name }}", path: dist/*, if-no-files-found: error }
-  release:
-    if: inputs.release
+        with: { name: "UNIT-6-${{ matrix.name }}", path: dist/*, if-no-files-found: error, retention-days: 1 }
+  draft:
+    if: always()
     needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
+        if: needs.build.result == 'success'
         with: { path: dist, merge-multiple: true }
-      - run: gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "UNIT 6 $TAG" --notes "UNIT 6 $TAG"
+      - name: Draft release, private to the owner
+        if: needs.build.result == 'success'
+        run: gh release create "$TAG" dist/* --draft --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "UNIT 6 $TAG" --notes "UNIT 6 $TAG"
         env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.tag }}" }
+      - name: Remove the temporary copies, which other people could download
+        if: always()
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].id' | while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; done
+        env: { GH_TOKEN: "${{ github.token }}" }

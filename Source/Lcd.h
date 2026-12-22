@@ -20,7 +20,8 @@ public:
     static juce::Font font(float height);
     enum class Page { Main, Browse, SaveMenu, NameNew, NameChange, Remove };
     Page page = Page::Main;
-    enum class Tab { Factory, User, Favourites } tab = Tab::Factory;
+    enum class Tab { Set1, Set2, User, Favourites } tab = Tab::Set1;
+    void tabForCurrent();
     void go(Page);
     juce::TextEditor entry;
     std::function<void()> pick;   // confirms the name being typed

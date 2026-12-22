@@ -5,8 +5,8 @@ Six-voice analog-modelled polysynth plugin by **Transistor Labs** (VST3, AU and 
 ![UNIT 6](Docs/UNIT-6.png)
 
 * Six voices with sub oscillator, four-pole resonant low-pass filter, EG, MG and chorus, phase and ensemble effects
-* Poly, unison, chord memory, hold and arpeggiator
-* 32 factory sounds, user sounds and favourites on the display
+* Poly, unison, chord memory, hold and an arpeggiator that follows the DAW tempo
+* 64 factory sounds in two sets, user sounds and favourites on the display
 
 Macs with macOS 10.15 or later (Intel and Apple silicon), Windows 10 or later, Linux.
 

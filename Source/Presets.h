@@ -7,7 +7,7 @@ class Unit6Processor;
 //   Windows %APPDATA%\Transistor Labs\UNIT 6\Sounds        Linux ~/.config/Transistor Labs/UNIT 6/Sounds
 class PresetManager : private juce::AudioProcessorParameter::Listener {
 public:
-    struct Sound { juce::String name; bool user = false; juce::File file; std::shared_ptr<juce::XmlElement> data; juce::String key() const { return (user ? "U:" : "F:") + name; } };
+    struct Sound { juce::String name; bool user = false; int set = 0; juce::String place; juce::File file; std::shared_ptr<juce::XmlElement> data; juce::String key() const { return (user ? "U:" : "F:") + name; } };
     explicit PresetManager(Unit6Processor&);
     ~PresetManager() override;
     void start();                                  // called once the parameters exist

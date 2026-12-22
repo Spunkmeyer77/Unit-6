@@ -7,7 +7,7 @@ namespace ids {
 #define ID(x) inline constexpr const char* x = #x;
 ID(volume) ID(tune) ID(octave) ID(wave) ID(pw) ID(pwmSpeed) ID(sub) ID(cutoff) ID(resonance) ID(egInt) ID(kbdTrack)
 ID(vcaMode) ID(attenuator) ID(bendRange) ID(mgFreq) ID(mgDelay) ID(mgLevel) ID(mgDest) ID(attack) ID(decay) ID(sustain) ID(release)
-ID(effect) ID(effectSpeed) ID(keyMode) ID(hold) ID(arp) ID(arpSpeed) ID(arpRange) ID(arpMode) ID(arpLatch)
+ID(effect) ID(effectSpeed) ID(keyMode) ID(hold) ID(arp) ID(arpSpeed) ID(arpRange) ID(arpMode) ID(arpLatch) ID(arpSync)
 #undef ID
 }
 
@@ -37,6 +37,10 @@ public:
     juce::String chordText() const;
     void setChordText(const juce::String&);
 
+    // Arpeggiator speeds in step with the DAW, one for each number round the SPEED knob.
+    struct Step { const char* name; double beats; };
+    static const Step& stepAt(double knob);
+    std::atomic<bool> syncOn { true };                   // kept beside the parameters so their texts can use it
     juce::AudioProcessorValueTreeState state;
     PresetManager presets;
     juce::MidiKeyboardState keyboard;
@@ -44,7 +48,8 @@ public:
     std::atomic<float> editorScale { 0 };                // 0: not set yet
 
 private:
-    static juce::AudioProcessorValueTreeState::ParameterLayout layout();
+    juce::AudioProcessorValueTreeState::ParameterLayout layout();
+    void readHost();
     float get(const char* id) const { return state.getRawParameterValue(id)->load(); }
     void midi(const juce::MidiMessage&);
     void readControls(bool jump);
@@ -56,6 +61,7 @@ private:
     std::atomic<bool> panic { false }, chordChanged { false };
     std::atomic<juce::uint64> chordBits { 0 };
     bool wasChord = false;
-    struct Raw { std::atomic<float>* v[31]; } raw;
+    bool hostTempo = false, hostRuns = false; double bpm = 120, ppq = 0, nextPpq = -1e9, stepBeats = 0; juce::int64 stepIndex = 0;
+    struct Raw { std::atomic<float>* v[32]; } raw;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Unit6Processor)
 };

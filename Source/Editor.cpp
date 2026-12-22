@@ -33,22 +33,30 @@ namespace {
 String valueOf(RangedAudioParameter& p) { return p.getText(p.getValue(), 64); }
 
 struct Knob : Slider {
-    Knob(Unit6Processor& pr, const Artwork& a, Lcd& l, const char* id, std::vector<float> stops = {}) : art(a), lcd(l), param(*pr.state.getParameter(id)), angles(std::move(stops)) {
+    Knob(Unit6Processor& pr, const Artwork& a, Lcd& l, const char* id, std::vector<float> stops = {}) : proc(pr), arpSpeed(String(id) == ids::arpSpeed), art(a), lcd(l), param(*pr.state.getParameter(id)), angles(std::move(stops)) {
         setSliderStyle(RotaryVerticalDrag); setTextBoxStyle(NoTextBox, true, 0, 0); setMouseDragSensitivity(angles.empty() ? 260 : 120); setTitle(param.getName(64)); setPopupMenuEnabled(false);
         att = std::make_unique<SliderParameterAttachment>(param, *this); setDoubleClickReturnValue(true, param.convertFrom0to1(param.getDefaultValue()));
     }
-    float angle() { if (!angles.empty()) return angles[(size_t)jlimit(0, (int)angles.size()-1, roundToInt(getValue()))]; return -150+300*(float)valueToProportionOfLength(getValue()); }
+    float angle() { if (!angles.empty()) return angles[(size_t)jlimit(0, (int)angles.size()-1, roundToInt(getValue()))]; return -150+300*(float)valueToProportionOfLength(arpSpeed && proc.syncOn ? std::round(getValue()) : getValue()); }
     void paint(Graphics& g) override { auto r = getLocalBounds().toFloat(); art.skirt.draw(g, r); art.cap.draw(g, r, degreesToRadians(angle())); }
     bool hitTest(int x, int y) override { auto c = getLocalBounds().getCentre(); return Point<int>(x, y).getDistanceFrom(c) <= getWidth()/2; }
     void startedDragging() override { say(); }
+    void mouseDown(const MouseEvent& e) override {
+        if (!e.mods.isPopupMenu()) { Slider::mouseDown(e); return; }
+        if (!arpSpeed) return;
+        PopupMenu m; const bool on = proc.syncOn; m.addSectionHeader("ARPEGGIATOR SPEED"); m.addItem(1, "Synced to DAW tempo", true, on); m.addItem(2, "Free speed", true, !on);
+        m.showMenuAsync(PopupMenu::Options().withTargetComponent(this), [s = SafePointer<Knob>(this)](int r) { if (s && r) s->setSync(r == 1); });
+    }
+    void mouseDrag(const MouseEvent& e) override { if (!e.mods.isPopupMenu()) Slider::mouseDrag(e); }
+    void setSync(bool b) { auto* q = proc.state.getParameter(ids::arpSync); q->beginChangeGesture(); q->setValueNotifyingHost(b ? 1.f : 0.f); q->endChangeGesture(); proc.syncOn = b; repaint(); lcd.showValue("Arp Speed", q->getText(b ? 1.f : 0.f, 64)); }
     void valueChanged() override { if (isMouseOverOrDragging()) say(); }
     void mouseWheelMove(const MouseEvent& e, const MouseWheelDetails& d) override {
         if (angles.empty()) { Slider::mouseWheelMove(e, d); return; }
         const auto now = Time::getMillisecondCounter(); if (d.deltaY != 0 && now-lastStep > 120) { lastStep = now; setValue(getValue()+(d.deltaY > 0 ? 1 : -1), sendNotificationSync); } }
-    void mouseUp(const MouseEvent& e) override {   // stepped knobs: a click on a label side moves one step
+    void mouseUp(const MouseEvent& e) override { if (e.mods.isPopupMenu()) return;   // stepped knobs: a click on a label side moves one step
         const bool click = !e.mouseWasDraggedSinceMouseDown(); Slider::mouseUp(e); if (click && !angles.empty() && e.getNumberOfClicks() == 1) setValue(getValue() >= getMaximum() ? getMinimum() : getValue()+1, sendNotificationSync); }
     void say() { lcd.showValue(param.getName(64), param.getText(param.convertTo0to1((float)getValue()), 64)); }
-    const Artwork& art; Lcd& lcd; RangedAudioParameter& param; std::vector<float> angles; std::unique_ptr<SliderParameterAttachment> att; uint32 lastStep = 0;
+    Unit6Processor& proc; const bool arpSpeed; const Artwork& art; Lcd& lcd; RangedAudioParameter& param; std::vector<float> angles; std::unique_ptr<SliderParameterAttachment> att; uint32 lastStep = 0;
 };
 
 // Slide switch. The printed words beside it can be clicked too.
@@ -126,7 +134,7 @@ Unit6Editor::Unit6Editor(Unit6Processor& p) : AudioProcessorEditor(p), proc(p) {
     knob(ids::volume, 108, 150); knob(ids::tune, 265, 150); knob(ids::octave, 416, 150, 92, { -30, 0, 30 }); knob(ids::wave, 566, 150, 92, { -30, 0, 30 }); knob(ids::pw, 714, 150); knob(ids::pwmSpeed, 861, 150);
     knob(ids::cutoff, 1144, 150); knob(ids::resonance, 1318, 150); knob(ids::egInt, 1492, 150); knob(ids::kbdTrack, 1666, 150);
     knob(ids::attenuator, 123, 376, 60); knob(ids::bendRange, 254, 375); knob(ids::mgFreq, 405, 375); knob(ids::mgDelay, 540, 375); knob(ids::mgLevel, 675, 375);
-    knob(ids::attack, 916, 375); knob(ids::decay, 1055, 375); knob(ids::sustain, 1194, 375); knob(ids::release, 1333, 375); knob(ids::effect, 1506, 385, 92, { -45, -15, 15, 45 }); knob(ids::effectSpeed, 1675, 375); knob(ids::arpSpeed, 747, 654, 86);
+    knob(ids::attack, 916, 375); knob(ids::decay, 1055, 375); knob(ids::sustain, 1194, 375); knob(ids::release, 1333, 375); knob(ids::effect, 1506, 385, 92, { -45, -15, 15, 45 }); knob(ids::effectSpeed, 1675, 375); knob(ids::arpSpeed, 747, 654, 86); { auto* k = controls.getLast(); polls.push_back([this, k, was = proc.syncOn.load()]() mutable { if (was != proc.syncOn) { was = proc.syncOn; k->repaint(); } }); }
     slide(ids::sub, 956, 155, 33, 80, 3, true, 84); slide(ids::vcaMode, 36, 377, 25, 58, 2, true, 36); slide(ids::mgDest, 767, 376, 32, 80, 3, true, 34);
     slide(ids::arpRange, 875, 654, 34, 80, 3, false, 50); slide(ids::arpMode, 1005, 654, 34, 80, 3, true, 76); slide(ids::arpLatch, 1156, 654, 34, 80, 2, false, 36);
 

@@ -23,6 +23,7 @@ struct Params {                                   // knobs 0..10 unless noted
     double tuneCents = 0;
     int arpDir = 0, arpRange = 0;                 // 0 up 1 down 2 up/down; 0 one octave 1 two 2 full
     bool arpLatch = false; double arpHz = 6;      // real knob: 0.4 to 40 Hz
+    bool hostClock = false;                       // true: the arpeggiator steps only when pulse() is called
     bool tightKeys = true;                        // false: the 6 ms key scan of the original hardware, true: no delay
     double unisonDetune = 8;                      // cents, estimated
 };
@@ -58,6 +59,8 @@ public:
     void allOff() { for (int k=0;k<KeyAssigner::KEYS;k++) keys.key(k, false); }
     KeyAssigner keys;                             // keys.press(Poly / Unison / Chord), pressHold(), pressArp()
     double pitchBendCents = 0;
+    // One step of an outside clock. A first key plays at once, so a pulse coming right after it is skipped.
+    void pulse(double stepSeconds) { if (sinceFirst < .5*stepSeconds) return; keys.tick(); scanLeft = 0; }
     void process(float* out, int n) { for (int i=0;i<n;i++) out[i] = (float)tick(); }
     double tick() {
         const double dt = 1/fs; assignKeys(dt);
@@ -117,14 +120,14 @@ public:
 private:
     void assignKeys(double dt) {
         keys.dir = (KeyAssigner::Dir)p.arpDir; keys.range = (KeyAssigner::Range)p.arpRange; keys.latch = p.arpLatch; keys.foldAbove = p.octave == 0 ? 120 : p.octave == 2 ? 96 : 108;
-        if (keys.arpOn()) { arpPh += p.arpHz*dt; if (arpPh >= 1) { arpPh -= std::floor(arpPh); keys.tick(); } }
+        sinceFirst += dt; if (keys.arpOn() && !p.hostClock) { arpPh += p.arpHz*dt; if (arpPh >= 1) { arpPh -= std::floor(arpPh); keys.tick(); } }
         if ((scanLeft -= dt) > 0) return;
-        scanLeft = p.tightKeys && !keys.arpOn() ? .0003 : KeyAssigner::SCAN;
+        scanLeft = p.tightKeys && (!keys.arpOn() || p.hostClock) ? .0003 : KeyAssigner::SCAN;
         bool any = false; for (auto& x : v) any |= x.gate;
-        keys.scan(); if (keys.restartClock) { keys.restartClock = false; arpPh = 0; }
+        keys.scan(); if (keys.restartClock) { keys.restartClock = false; arpPh = 0; sinceFirst = 0; }
         for (int i=0;i<6;i++) { if (keys.gate[i] && !v[i].gate) { v[i].decaying = false; if (!any) mgT = 0; } v[i].gate = keys.gate[i]; if (keys.gate[i]) v[i].note = keys.sounding(i); }
     }
-    double scanLeft = 0, arpPh = 0;
+    double scanLeft = 0, arpPh = 0, sinceFirst = 1e9;
     double effects(double x) {
         if (p.effect == 0) { line[wp] = 0; wp = (wp+1)&mask; return x; }
         line[wp] = pre2.run(pre1.run(x)); double out = 0; const double sp = p.effectSpeed;

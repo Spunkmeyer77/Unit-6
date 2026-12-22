@@ -2,7 +2,7 @@
 #include "BinaryData.h"
 using namespace juce;
 
-static bool globalControl(const String& id) { return id == ids::volume || id == ids::tune; }   // not part of a sound
+static bool globalControl(const String& id) { return id == ids::volume || id == ids::tune || id == ids::arpSync; }   // not part of a sound
 
 File& PresetManager::folderOverride() { static File f; return f; }
 File PresetManager::folder() {
@@ -24,10 +24,10 @@ void PresetManager::start() {
     load(0);
 }
 void PresetManager::loadFactory() {
-    // [Name] followed by id=value pairs; anything not mentioned keeps its default
+    // [set|place|name] followed by id=value pairs; anything not mentioned keeps its default
     auto lines = StringArray::fromLines(String::fromUTF8(BinaryData::FactorySounds_txt, BinaryData::FactorySounds_txtSize)); std::shared_ptr<XmlElement> x;
     for (auto l : lines) { l = l.trim(); if (l.isEmpty() || l.startsWithChar('#')) continue;
-        if (l.startsWithChar('[')) { x = std::make_shared<XmlElement>("SOUND"); Sound s; s.name = l.fromFirstOccurrenceOf("[", false, false).upToLastOccurrenceOf("]", false, false); s.data = x; list.push_back(s); continue; }
+        if (l.startsWithChar('[')) { x = std::make_shared<XmlElement>("SOUND"); Sound s; auto part = StringArray::fromTokens(l.fromFirstOccurrenceOf("[", false, false).upToLastOccurrenceOf("]", false, false), "|", ""); jassert(part.size() == 3); s.set = part[0].getIntValue(); s.place = part[1]; s.name = part[2]; s.data = x; list.push_back(s); continue; }
         if (!x) continue;
         for (auto& t : StringArray::fromTokens(l, " ", "")) { auto id = t.upToFirstOccurrenceOf("=", false, false), v = t.fromFirstOccurrenceOf("=", false, false); if (id.isEmpty()) continue;
             jassert(id == "chord" || proc.state.getParameter(id) != nullptr);
